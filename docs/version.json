@@ -1,0 +1,6 @@
+{
+  "versionCode": 6,
+  "versionName": "2.1",
+  "apkUrl": "https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk",
+  "notes": "API 키를 직접 입력하는 방식으로 변경 · 화면(웹 UI)이 앱 안에서 자동 업데이트 · 앱 업데이트 확인 기능 추가"
+}

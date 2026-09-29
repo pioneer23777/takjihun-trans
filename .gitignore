@@ -1,0 +1,12 @@
+# Public repo = web UI (docs/) + README only. The Android source, icons (personal photo), build output,
+# signing key and passwords stay on the build box and are never committed.
+/*
+!/docs/
+!/README.md
+!/.gitignore
+# safety net
+*.jks
+*.keystore
+password.txt
+*.apk
+default-key.js

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>takjihun trans</title>
+  <meta name="description" content="베트남어·영어·일본어 ↔ 한국어 채팅 번역기 (xAI Grok)">
+  <meta name="theme-color" content="#0068ff">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="takjihun trans">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>takjihun trans</h1>
+    <button id="settingsBtn" class="icon-btn" type="button" aria-label="설정">⚙</button>
+  </header>
+
+  <main>
+    <section id="setupNotice" class="notice" hidden>
+      <b>처음 한 번만 설정해 주세요.</b><br>
+      번역하려면 본인의 xAI API 키가 필요해요. 키는 이 휴대폰에만 저장됩니다.
+      <button id="noticeKeyBtn" type="button" class="primary small notice-btn">🔑 API 키 입력하기</button>
+    </section>
+
+    <section id="cameraTools" class="cam-tools" hidden>
+      <button id="photoCamBtn" type="button" class="cam-btn">📷<span>사진 찍어 번역</span></button>
+      <button id="photoGalBtn" type="button" class="cam-btn">🖼<span>갤러리 사진 번역</span></button>
+      <button id="liveBtn" type="button" class="cam-btn">🎥<span>실시간 카메라 번역</span></button>
+    </section>
+
+    <section class="controls">
+      <label class="field-label" for="mode">번역 방향</label>
+      <select id="mode">
+        <option value="auto">자동 (외국어 → 한국어 / 한국어 → 선택 언어)</option>
+        <option value="ko">항상 한국어로</option>
+        <option value="vi">항상 베트남어로</option>
+        <option value="en">항상 영어로</option>
+        <option value="ja">항상 일본어로</option>
+      </select>
+      <div class="field-label">한국어 입력 시 번역할 언어</div>
+      <div class="seg" role="radiogroup" aria-label="한국어 입력 시 번역할 언어">
+        <button type="button" class="seg-btn" data-target="vi" role="radio">🇻🇳 베트남어</button>
+        <button type="button" class="seg-btn" data-target="en" role="radio">🇬🇧 영어</button>
+        <button type="button" class="seg-btn" data-target="ja" role="radio">🇯🇵 일본어</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <textarea id="input" rows="5" placeholder="잘로 메시지를 여기에 붙여넣으세요" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      <div class="row small-row">
+        <span id="detect" class="detect">&nbsp;</span>
+        <span class="spacer"></span>
+        <button id="pasteBtn" type="button" class="ghost">붙여넣기</button>
+        <button id="clearBtn" type="button" class="ghost">지우기</button>
+      </div>
+    </section>
+
+    <button id="translateBtn" type="button" class="primary">번역</button>
+
+    <section class="card result-card">
+      <div class="row small-row">
+        <span id="resultLabel" class="detect">번역 결과</span>
+        <span class="spacer"></span>
+        <button id="swapBtn" type="button" class="ghost" title="결과를 입력창으로 옮기기">⇅ 교환</button>
+      </div>
+      <div id="mainLabel" class="res-label" hidden></div>
+      <div id="result" class="result" aria-live="polite"></div>
+      <div id="subBlock" class="sub-block" hidden>
+        <div id="subLabel" class="res-label"></div>
+        <div id="resultSub" class="result sub"></div>
+      </div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <button id="copyBtn" type="button" class="copy" disabled>복사</button>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" id="settingsForm">
+      <h2>설정</h2>
+      <label class="field-label" for="apiKey">xAI API 키</label>
+      <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xai-...">
+      <label class="check"><input id="showKey" type="checkbox"> 키 보기</label>
+      <p id="firstRunHint" class="hint first-run" hidden>처음 사용하시네요! <b>xAI API 키</b>를 한 번만 입력하고 <b>저장</b>을 눌러 주세요.
+        키는 <a href="https://console.x.ai" target="_blank" rel="noopener">console.x.ai</a> → API Keys 에서 만들 수 있어요 (xai- 로 시작).</p>
+      <p class="hint">키는 이 기기(이 휴대폰의 앱 저장소)에만 저장되며 xAI 외에는 어디에도 전송되지 않습니다.
+        아이폰은 홈 화면 앱과 Safari 의 저장소가 분리되어 있으니, <b>홈 화면에 추가한 뒤 앱에서</b> 키를 입력하세요.</p>
+      <label class="field-label" for="model">모델</label>
+      <input id="model" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="grok-4.3">
+      <div id="settingsMsg" class="hint" aria-live="polite"></div>
+      <div class="row">
+        <button id="testKeyBtn" type="button" class="ghost">연결 테스트</button>
+        <button id="deleteKeyBtn" type="button" class="ghost danger">키 삭제</button>
+        <span class="spacer"></span>
+        <button id="closeSettingsBtn" type="button" class="ghost">닫기</button>
+        <button id="saveKeyBtn" type="button" class="primary small">저장</button>
+      </div>
+      <div id="updateBox" class="update-box" hidden>
+        <div class="hint" id="versionInfo"></div>
+        <button id="checkUpdateBtn" type="button" class="ghost">⟳ 업데이트 확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
