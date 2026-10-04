@@ -1,5 +1,5 @@
 /* Offline shell cache. API calls (api.x.ai) are never cached or intercepted. */
-var CACHE = 'takjihun-trans-v6';
+var CACHE = 'takjihun-trans-v7';
 var SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

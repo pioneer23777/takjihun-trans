@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.TranslatorCore;
-  var WEB_VERSION = '2.1.0';   // bump on every web-only change (shown in ⚙ settings)
+  var WEB_VERSION = '2.1.1';   // bump on every web-only change (shown in ⚙ settings)
   var LS = { key: 'zt.apiKey', model: 'zt.model', target: 'zt.koTarget', mode: 'zt.mode' };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -39,7 +39,39 @@
       if (m && !lsGet(LS.model, '')) lsSet(LS.model, m);
     }
   })();
-  function savedKey() { return lsGet(LS.key, ''); }
+  // xAI keys are xai- plus a long alphanumeric token. Pastes often include chat text,
+  // quotes, line breaks, or zero-width characters; keep only the token.
+  var KEY_RE = /^xai-[A-Za-z0-9]{20,}$/;
+  function extractApiKey(raw) {
+    var s = String(raw || '').replace(/[\u200b\u200c\u200d\ufeff]/g, '');
+    var at = s.indexOf('xai-');
+    if (at < 0) return s.trim();
+    // Drop spaces/newlines that sit inside the token, then keep the first xai- run.
+    // Stop before a following word so surrounding chat text is not glued on.
+    var out = 'xai-';
+    var i = at + 4;
+    while (i < s.length) {
+      var ch = s.charAt(i);
+      if (/[A-Za-z0-9]/.test(ch)) { out += ch; i++; continue; }
+      if (!/[ \t\r\n\f\v\u00a0]/.test(ch)) break;
+      var j = i;
+      while (j < s.length && /[ \t\r\n\f\v\u00a0]/.test(s.charAt(j))) j++;
+      if (j >= s.length || !/[A-Za-z0-9]/.test(s.charAt(j))) break;
+      var k = j;
+      while (k < s.length && /[A-Za-z0-9]/.test(s.charAt(k))) k++;
+      var run = s.slice(j, k);
+      var inside = /[0-9]/.test(run) || run.length >= 12 ||
+        (/[A-Z]/.test(run) && /[a-z]/.test(run) && run.length >= 6 && !/^[A-Z][a-z]+$/.test(run));
+      if (!inside) break;
+      i = j;
+    }
+    var m = out.match(/xai-[A-Za-z0-9]+/);
+    return m ? m[0] : s.trim();
+  }
+  function incompleteKeyMessage(k) {
+    return 'API 키가 잘린 것 같습니다 (길이 ' + k.length + '). 키 전체를 다시 붙여넣어 주세요.';
+  }
+  function savedKey() { return extractApiKey(lsGet(LS.key, '')); }
   function apiKey() { return savedKey(); }
   function model() { return lsGet(LS.model, '') || C.DEFAULT_MODEL; }
 
@@ -152,10 +184,22 @@
   function settingsMsg(msg, cls) { el.settingsMsg.textContent = msg; el.settingsMsg.className = 'hint ' + (cls || ''); }
 
   function saveSettings() {
-    var k = el.apiKey.value.trim();
-    lsSet(LS.key, k); lsSet(LS.model, el.model.value.trim());
+    var k = extractApiKey(el.apiKey.value);
+    el.apiKey.value = k;
+    lsSet(LS.model, el.model.value.trim());
+    if (!k) {
+      lsSet(LS.key, '');
+      renderNotice();
+      settingsMsg('키가 비어 있습니다. xAI API 키(xai-…)를 입력해 주세요.', 'bad');
+      return false;
+    }
+    if (!KEY_RE.test(k)) {
+      renderNotice();
+      settingsMsg(incompleteKeyMessage(k), 'bad');
+      return false;
+    }
+    lsSet(LS.key, k);
     renderNotice();
-    if (!k) { settingsMsg('키가 비어 있습니다. xAI API 키(xai-…)를 입력해 주세요.', 'bad'); return false; }
     if (el.firstRunHint) el.firstRunHint.hidden = true;
     settingsMsg('저장되었습니다.', 'ok');
     return true;
@@ -203,8 +247,10 @@
   el.save.addEventListener('click', function () { if (saveSettings()) setTimeout(closeSettings, 500); });
   el.del.addEventListener('click', function () { lsSet(LS.key, ''); el.apiKey.value = ''; renderNotice(); settingsMsg('키가 삭제되었습니다. 번역하려면 키를 다시 입력해 주세요.', 'ok'); });
   el.test.addEventListener('click', function () {
-    var k = el.apiKey.value.trim();
+    var k = extractApiKey(el.apiKey.value);
+    el.apiKey.value = k;
     if (!k) { settingsMsg('키를 먼저 입력하세요.', 'bad'); return; }
+    if (!KEY_RE.test(k)) { settingsMsg(incompleteKeyMessage(k), 'bad'); return; }
     settingsMsg('테스트 중…');
     C.translate('Xin chào', { apiKey: k, model: el.model.value.trim() || C.DEFAULT_MODEL, mode: 'ko' })
       .then(function (r) { settingsMsg('연결 성공 ✓ (Xin chào → ' + r.text + ')  저장을 눌러 주세요.', 'ok'); },
