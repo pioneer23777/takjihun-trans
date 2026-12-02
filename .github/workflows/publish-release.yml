@@ -1,0 +1,57 @@
+name: Publish APK release
+
+# The APK is built and verified in the private repo pioneer23777/takjihun-trans-app (GitHub Actions, no PC).
+# To publish it to users, push a temporary branch "publish/<tag>" (e.g. publish/v2.2) whose only extra files are
+#   release/takjihun-trans.apk   the verified APK
+#   release/notes.md             release notes (Korean)
+# This workflow re-checks the APK's signing certificate, creates release <tag> (marked latest) with the asset
+# takjihun-trans.apk on the main branch's commit, and deletes the publish branch again.
+# A tag starting with "test-" creates a pre-release (never "latest") and deletes it right away (pipeline test).
+on:
+  push:
+    branches: ['publish/**']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_CERT_SHA256: c22b742db17b17e47df9e87aa6685e828526410cc8648ded6292d4da9075ff39
+      APP_ID: com.samatak.zalotranslator
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verify APK
+        run: |
+          APK=release/takjihun-trans.apk
+          test -f "$APK" || { echo "::error::$APK is missing"; exit 1; }
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -qi "SHA-256 digest: $EXPECTED_CERT_SHA256" certs.txt || { echo "::error::not signed with the takjihun release key"; exit 1; }
+          "$BT/aapt" dump badging "$APK" | grep "^package:" | tee badging.txt
+          grep -q "name='$APP_ID'" badging.txt || { echo "::error::wrong package name"; exit 1; }
+          echo "VERSION_NAME=$(grep -o "versionName='[^']*'" badging.txt | cut -d"'" -f2)" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(grep -o "versionCode='[^']*'" badging.txt | cut -d"'" -f2)" >> "$GITHUB_ENV"
+
+      - name: Create release
+        run: |
+          TAG="${GITHUB_REF_NAME#publish/}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          NOTES=release/notes.md; test -f "$NOTES" || echo "takjihun trans v$VERSION_NAME" > "$NOTES"
+          MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$TAG" == test-* ]]; then FLAG=--prerelease; else FLAG=--latest; fi
+          gh release create "$TAG" release/takjihun-trans.apk -R "$GITHUB_REPOSITORY" --target "$MAIN_SHA" $FLAG \
+            --title "v$VERSION_NAME" --notes-file "$NOTES"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qx takjihun-trans.apk
+
+      - name: Remove pipeline-test release
+        if: startsWith(env.TAG, 'test-')
+        run: gh release delete "$TAG" --cleanup-tag --yes -R "$GITHUB_REPOSITORY"
+
+      - name: Delete publish branch
+        if: always()
+        run: git push origin --delete "$GITHUB_REF_NAME" || true

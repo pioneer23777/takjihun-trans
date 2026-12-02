@@ -18,9 +18,10 @@
 
 Package `com.samatak.zalotranslator`, versionCode 6 / versionName 2.1, minSdk 24, targetSdk 35. Java wrapper + web UI.
 
-> The public GitHub repo only contains `docs/` (web UI + version.json) and this README (see `.gitignore` whitelist).
-> The Android project (app/, Gradle files, launcher icon from a personal photo) lives only on the build box in
-> `/workspace/takjihun-trans/`; paths below refer to that full project.
+> This public repo contains `docs/` (web UI + version.json), this README and the release-publishing workflow.
+> The Android project (app/, Gradle files, launcher icon from a personal photo) is in the **private** repo
+> `pioneer23777/takjihun-trans-app`, where GitHub Actions builds and verifies the signed APK (no PC needed);
+> paths below refer to that project.
 
 ### Layout
 - `docs/` — **the web UI** (index.html, app.js, core.js, style.css, icons…) + `version.json`. Published by GitHub Pages
@@ -39,18 +40,14 @@ Package `com.samatak.zalotranslator`, versionCode 6 / versionName 2.1, minSdk 24
   (`REQUEST_INSTALL_PACKAGES`; if "이 출처 허용" is off it explains and opens that settings page, continuing on return).
 - **No API key anywhere** in source, web files or APK. The user enters it once in ⚙ settings (first run opens the dialog automatically).
 
-### Build
-```
-export JAVA_HOME=/opt/android-tools/jdk-17.0.20.1+1 ANDROID_HOME=/opt/android-tools/sdk-full PATH=$JAVA_HOME/bin:$PATH
-./gradlew assembleRelease -Parm64Only   # → app/build/outputs/apk/release/app-release.apk (~20 MB, signed)
-./gradlew assembleDebug -PwithX86       # adds x86_64 libs for emulator tests
-```
-- Build box notes: SDK installed via `SDK_TEST_BASE_URL=https://mirrors.cloud.tencent.com/AndroidSDK/`; Google Maven via
-  `maven.aliyun.com/repository/google` (settings.gradle) because dl.google.com is unreachable from the box.
-- Launcher icon: user's selfie, cropped with PIL into `app/src/main/res/mipmap-*/ic_launcher{,_round,_foreground}.png`
-  (adaptive icon = full-bleed photo foreground, background #20282E, no monochrome layer). Not in the public repo.
-- Release signing key: `/home/box/agent-data/translator-keystore/` (alias `takjihun`), used automatically by app/build.gradle when present.
-  **Never commit it** (.gitignore covers *.jks / password.txt). Keep it — updates must be signed with the same key.
+### Build (GitHub Actions, private repo)
+- Every push to the private repo's `main` runs *Build signed APK*: it copies the live `docs/` from this repo (bundled
+  as the offline fallback), restores the signing key from encrypted Actions secrets, runs `assembleRelease` (arm64-v8a,
+  ~20 MB), verifies the certificate SHA-256 `c22b742d…75ff39`, size < 25 MB and that no `xai-` key is inside, and keeps
+  the APK as that repo's private pre-release `latest-build`.
+- Launcher icon: user's selfie (adaptive icon, background #20282E). Not in this public repo.
+- Release signing key (alias `takjihun`): only in the private repo's Actions secrets plus an offline backup.
+  **Never commit it.** Updates must always be signed with this same key.
 
 ### Release procedure (future updates)
 **A. Web-only change** (UI text, new target language in core.js/index.html, prompts, styling…):
@@ -60,14 +57,10 @@ export JAVA_HOME=/opt/android-tools/jdk-17.0.20.1+1 ANDROID_HOME=/opt/android-to
    (Keep the bridge API backward compatible: guard new native calls with `typeof AndroidBridge.x === 'function'`.)
 
 **B. Native change** (Java, manifest, permissions, new native screens):
-1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle`.
-2. Build `./gradlew assembleRelease -Parm64Only`; verify: `aapt dump badging` (label "takjihun trans", new versionCode),
-   `apksigner verify --print-certs` (same cert SHA-256 c22b742d…ff39), size < 25 MB, and no key:
-   `unzip -o app-release.apk -d /tmp/x && grep -raE "xai-[A-Za-z0-9]{20,}" /tmp/x` (must print nothing).
-3. Publish: `gh release create vX.Y app/build/outputs/apk/release/app-release.apk#takjihun-trans.apk ...` — the asset **must be named
-   `takjihun-trans.apk`** and the release marked latest, because apps download
-   `https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk`.
-   (Easiest: copy the APK to a file literally named takjihun-trans.apk and upload that.)
-4. Update `docs/version.json` (`versionCode`, `versionName`, `notes` in Korean) and push **after** the release asset is up
-   (`gh release create` makes the new release "latest", so the stable URL immediately points at the new APK).
+1. Private repo: bump `versionCode` (+1) and `versionName` in `app/build.gradle`, push → CI builds + verifies → `latest-build`.
+2. This repo: push a temporary branch `publish/vX.Y` containing `release/takjihun-trans.apk` (from `latest-build`) and
+   `release/notes.md`. Workflow *Publish APK release* re-checks the certificate, creates release `vX.Y` marked **latest**
+   with the asset **`takjihun-trans.apk`** (apps download
+   `https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk`), then deletes the branch.
+3. Update `docs/version.json` (`versionCode`, `versionName`, `notes` in Korean) and push **after** the release is up.
    Installed apps will offer the update on next launch.

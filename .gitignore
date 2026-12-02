@@ -1,9 +1,11 @@
-# Public repo = web UI (docs/) + README only. The Android source, icons (personal photo), build output,
-# signing key and passwords stay on the build box and are never committed.
+# Public repo = web UI (docs/) + README + the release-publishing workflow only. The Android source and launcher icon
+# (personal photo) live in the private repo pioneer23777/takjihun-trans-app; signing key and passwords are only in
+# that repo's encrypted Actions secrets and are never committed.
 /*
 !/docs/
 !/README.md
 !/.gitignore
+!/.github/
 # safety net
 *.jks
 *.keystore
