@@ -1,7 +1,7 @@
 {
   "name": "takjihun trans",
   "short_name": "takjihun trans",
-  "description": "베트남어·영어·일본어 ↔ 한국어 채팅 번역기 (xAI Grok)",
+  "description": "베트남어·영어·일본어 ↔ 한국어 채팅 번역기 (번역플 엔진)",
   "lang": "ko",
   "id": "./",
   "start_url": "./",

@@ -1,5 +1,5 @@
-/* Offline shell cache. API calls (api.x.ai) are never cached or intercepted. */
-var CACHE = 'takjihun-trans-v7';
+/* Offline shell cache. API calls (pioneer237.com) are never cached or intercepted. */
+var CACHE = 'takjihun-trans-v8';
 var SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
@@ -17,7 +17,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // let api.x.ai go straight to the network
+  if (url.origin !== self.location.origin) return; // let the 번역플 server go straight to the network
   if (req.mode === 'navigate') {
     // network first for the page (fresh updates), fall back to cached shell offline
     e.respondWith(fetch(req).then(function (res) {

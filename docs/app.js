@@ -1,9 +1,9 @@
-/* takjihun trans (구 잘로 번역기) — UI wiring. Settings live on the device only (localStorage + Android app storage). */
+/* takjihun trans (구 잘로 번역기) — UI wiring. Settings live on the device only (localStorage). */
 (function () {
   'use strict';
   var C = window.TranslatorCore;
-  var WEB_VERSION = '2.1.1';   // bump on every web-only change (shown in ⚙ settings)
-  var LS = { key: 'zt.apiKey', model: 'zt.model', target: 'zt.koTarget', mode: 'zt.mode' };
+  var WEB_VERSION = '2.2.0';   // bump on every web-only change (shown in ⚙ settings)
+  var LS = { token: 'zt.tjToken', target: 'zt.koTarget', mode: 'zt.mode', oldKey: 'zt.apiKey', oldModel: 'zt.model' };
   var $ = function (id) { return document.getElementById(id); };
 
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
@@ -16,64 +16,25 @@
   var el = {
     input: $('input'), mode: $('mode'), detect: $('detect'), translate: $('translateBtn'), result: $('result'),
     resultLabel: $('resultLabel'), mainLabel: $('mainLabel'), subBlock: $('subBlock'), subLabel: $('subLabel'), resultSub: $('resultSub'), error: $('error'), copy: $('copyBtn'), paste: $('pasteBtn'), clear: $('clearBtn'),
-    swap: $('swapBtn'), settingsBtn: $('settingsBtn'), dialog: $('settings'), apiKey: $('apiKey'), showKey: $('showKey'),
-    model: $('model'), save: $('saveKeyBtn'), del: $('deleteKeyBtn'), test: $('testKeyBtn'), close: $('closeSettingsBtn'),
+    swap: $('swapBtn'), settingsBtn: $('settingsBtn'), dialog: $('settings'), token: $('apiKey'), showKey: $('showKey'),
+    save: $('saveKeyBtn'), del: $('deleteKeyBtn'), test: $('testKeyBtn'), close: $('closeSettingsBtn'),
     settingsMsg: $('settingsMsg'), firstRunHint: $('firstRunHint'), notice: $('setupNotice'), toast: $('toast'), segs: document.querySelectorAll('.seg-btn'), seg: document.querySelector('.seg')
   };
 
-  // Android APK wrapper exposes a native bridge (clipboard, camera screens, key storage, updates).
+  // Android APK wrapper exposes a native bridge (clipboard, camera screens, settings storage, updates).
   var AB = (typeof window.AndroidBridge === 'object' && window.AndroidBridge) || null;
   function abCall(name) {
     if (!AB || typeof AB[name] !== 'function') return undefined;
     try { return AB[name].apply(AB, Array.prototype.slice.call(arguments, 1)); } catch (e) { return undefined; }
   }
 
-  // v2.1: no built-in key any more. The user enters their own xAI key once in ⚙ settings; it is kept in localStorage
-  // and (inside the Android app) also in the app's private storage, so it survives web UI updates / origin changes.
-  (function migrateKey() {
-    if (lsGet(LS.key, '')) return;
-    var k = String(abCall('getApiKey') || '').trim();
-    if (k) {
-      lsSet(LS.key, k);
-      var m = String(abCall('getModel') || '').trim();
-      if (m && !lsGet(LS.model, '')) lsSet(LS.model, m);
-    }
-  })();
-  // xAI keys are xai- plus a long alphanumeric token. Pastes often include chat text,
-  // quotes, line breaks, or zero-width characters; keep only the token.
-  var KEY_RE = /^xai-[A-Za-z0-9]{20,}$/;
-  function extractApiKey(raw) {
-    var s = String(raw || '').replace(/[\u200b\u200c\u200d\ufeff]/g, '');
-    var at = s.indexOf('xai-');
-    if (at < 0) return s.trim();
-    // Drop spaces/newlines that sit inside the token, then keep the first xai- run.
-    // Stop before a following word so surrounding chat text is not glued on.
-    var out = 'xai-';
-    var i = at + 4;
-    while (i < s.length) {
-      var ch = s.charAt(i);
-      if (/[A-Za-z0-9]/.test(ch)) { out += ch; i++; continue; }
-      if (!/[ \t\r\n\f\v\u00a0]/.test(ch)) break;
-      var j = i;
-      while (j < s.length && /[ \t\r\n\f\v\u00a0]/.test(s.charAt(j))) j++;
-      if (j >= s.length || !/[A-Za-z0-9]/.test(s.charAt(j))) break;
-      var k = j;
-      while (k < s.length && /[A-Za-z0-9]/.test(s.charAt(k))) k++;
-      var run = s.slice(j, k);
-      var inside = /[0-9]/.test(run) || run.length >= 12 ||
-        (/[A-Z]/.test(run) && /[a-z]/.test(run) && run.length >= 6 && !/^[A-Z][a-z]+$/.test(run));
-      if (!inside) break;
-      i = j;
-    }
-    var m = out.match(/xai-[A-Za-z0-9]+/);
-    return m ? m[0] : s.trim();
-  }
-  function incompleteKeyMessage(k) {
-    return 'API 키가 잘린 것 같습니다 (길이 ' + k.length + '). 키 전체를 다시 붙여넣어 주세요.';
-  }
-  function savedKey() { return extractApiKey(lsGet(LS.key, '')); }
-  function apiKey() { return savedKey(); }
-  function model() { return lsGet(LS.model, '') || C.DEFAULT_MODEL; }
+  // v2.2: translation goes through the 번역플 server (ChatGPT / Gemini), not the paid xAI API. The old xAI key is erased here
+  // and in the app's native storage, so the native photo screen stops using Grok as well (it falls back to on-device ML Kit).
+  lsSet(LS.oldKey, ''); lsSet(LS.oldModel, '');
+  function clearNativeKey() { if (AB && typeof AB.syncSettings === 'function') { try { AB.syncSettings('', ''); } catch (e) {} } }
+  clearNativeKey();
+
+  function savedToken() { return C.cleanToken(lsGet(LS.token, '')); }
 
   var toastTimer;
   function toast(msg) {
@@ -96,7 +57,7 @@
     el.detect.textContent = (d.auto ? '자동: ' : '') + src + ' → ' + C.LANGS[d.target];
   }
 
-  function renderNotice() { el.notice.hidden = !!apiKey(); }
+  function renderNotice() { el.notice.hidden = !!savedToken(); }
 
   function showError(msg) { el.error.textContent = msg; el.error.hidden = !msg; }
 
@@ -133,13 +94,13 @@
     var text = el.input.value;
     showError('');
     if (!text.trim()) { showError('번역할 텍스트를 입력해 주세요.'); return; }
-    if (!apiKey()) { showError('API 키가 없습니다. 오른쪽 위 ⚙ 설정에서 xAI API 키를 입력해 주세요.'); openSettings(); return; }
+    if (!savedToken()) { showError('번역플 접속 코드가 없습니다. 오른쪽 위 ⚙ 설정에서 접속 코드를 입력해 주세요.'); openSettings(); return; }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { showError('오프라인 상태입니다. 인터넷 연결을 확인해 주세요.'); return; }
     state.busy = true;
     el.translate.disabled = true; el.translate.textContent = '번역 중…';
     el.mainLabel.hidden = true; el.subBlock.hidden = true;
-    el.result.classList.add('loading'); el.result.textContent = '번역 중…'; el.copy.disabled = true;
-    C.translate(text, { apiKey: apiKey(), model: model(), mode: state.mode, koTarget: state.koTarget })
+    el.result.classList.add('loading'); el.result.textContent = '번역 중… (번역플 서버)'; el.copy.disabled = true;
+    C.translate(text, { token: savedToken(), mode: state.mode, koTarget: state.koTarget })
       .then(function (r) {
         showPair(r);
       }, function (err) {
@@ -173,32 +134,28 @@
   }
 
   function openSettings() {
-    el.apiKey.value = savedKey(); el.model.value = lsGet(LS.model, '');
-    el.apiKey.placeholder = 'xai-...';
-    if (el.firstRunHint) el.firstRunHint.hidden = !!savedKey();
+    el.token.value = savedToken();
+    el.token.placeholder = 'abcdef-ghijkm-npqrst-uvwxyz';
+    if (el.firstRunHint) el.firstRunHint.hidden = !!savedToken();
     renderVersion();
-    el.apiKey.type = 'password'; el.showKey.checked = false; el.settingsMsg.textContent = ''; el.settingsMsg.className = 'hint';
+    el.token.type = 'password'; el.showKey.checked = false; el.settingsMsg.textContent = ''; el.settingsMsg.className = 'hint';
     if (typeof el.dialog.showModal === 'function') { if (!el.dialog.open) el.dialog.showModal(); } else el.dialog.setAttribute('open', '');
   }
   function closeSettings() { if (typeof el.dialog.close === 'function') el.dialog.close(); else el.dialog.removeAttribute('open'); }
   function settingsMsg(msg, cls) { el.settingsMsg.textContent = msg; el.settingsMsg.className = 'hint ' + (cls || ''); }
+  function badTokenMessage(t) { return '접속 코드 형식이 맞지 않아요 (예: abcdef-ghijkm-npqrst-uvwxyz, 지금 ' + t.length + '자). 다시 확인해 주세요.'; }
 
   function saveSettings() {
-    var k = extractApiKey(el.apiKey.value);
-    el.apiKey.value = k;
-    lsSet(LS.model, el.model.value.trim());
-    if (!k) {
-      lsSet(LS.key, '');
+    var t = C.cleanToken(el.token.value);
+    el.token.value = t;
+    if (!t) {
+      lsSet(LS.token, '');
       renderNotice();
-      settingsMsg('키가 비어 있습니다. xAI API 키(xai-…)를 입력해 주세요.', 'bad');
+      settingsMsg('접속 코드가 비어 있습니다. 번역플 접속 코드를 입력해 주세요.', 'bad');
       return false;
     }
-    if (!KEY_RE.test(k)) {
-      renderNotice();
-      settingsMsg(incompleteKeyMessage(k), 'bad');
-      return false;
-    }
-    lsSet(LS.key, k);
+    if (!C.tokenLooksValid(t)) { renderNotice(); settingsMsg(badTokenMessage(t), 'bad'); return false; }
+    lsSet(LS.token, t);
     renderNotice();
     if (el.firstRunHint) el.firstRunHint.hidden = true;
     settingsMsg('저장되었습니다.', 'ok');
@@ -243,32 +200,29 @@
   });
   el.settingsBtn.addEventListener('click', openSettings);
   el.close.addEventListener('click', closeSettings);
-  el.showKey.addEventListener('change', function () { el.apiKey.type = el.showKey.checked ? 'text' : 'password'; });
+  el.showKey.addEventListener('change', function () { el.token.type = el.showKey.checked ? 'text' : 'password'; });
   el.save.addEventListener('click', function () { if (saveSettings()) setTimeout(closeSettings, 500); });
-  el.del.addEventListener('click', function () { lsSet(LS.key, ''); el.apiKey.value = ''; renderNotice(); settingsMsg('키가 삭제되었습니다. 번역하려면 키를 다시 입력해 주세요.', 'ok'); });
+  el.del.addEventListener('click', function () { lsSet(LS.token, ''); el.token.value = ''; renderNotice(); settingsMsg('접속 코드가 삭제되었습니다. 번역하려면 다시 입력해 주세요.', 'ok'); });
   el.test.addEventListener('click', function () {
-    var k = extractApiKey(el.apiKey.value);
-    el.apiKey.value = k;
-    if (!k) { settingsMsg('키를 먼저 입력하세요.', 'bad'); return; }
-    if (!KEY_RE.test(k)) { settingsMsg(incompleteKeyMessage(k), 'bad'); return; }
-    settingsMsg('테스트 중…');
-    C.translate('Xin chào', { apiKey: k, model: el.model.value.trim() || C.DEFAULT_MODEL, mode: 'ko' })
+    var t = C.cleanToken(el.token.value);
+    el.token.value = t;
+    if (!t) { settingsMsg('접속 코드를 먼저 입력하세요.', 'bad'); return; }
+    if (!C.tokenLooksValid(t)) { settingsMsg(badTokenMessage(t), 'bad'); return; }
+    settingsMsg('테스트 중… (번역플 서버, 몇 초 걸려요)');
+    C.translate('Xin chào', { token: t, mode: 'ko' })
       .then(function (r) { settingsMsg('연결 성공 ✓ (Xin chào → ' + r.text + ')  저장을 눌러 주세요.', 'ok'); },
             function (err) { settingsMsg(err.message, 'bad'); });
   });
 
-  // v2.0: native photo / live camera translation (only inside the Android app)
+  // v2.0: native photo / live camera translation (only inside the Android app). v2.2: no key is passed any more ->
+  // the native screens translate on the device (ML Kit, free).
   var camTools = document.getElementById('cameraTools');
   if (AB && AB.openPhoto && camTools) {
     camTools.hidden = false;
-    document.getElementById('photoCamBtn').addEventListener('click', function () { AB.openPhoto(savedKey(), lsGet(LS.model, ''), 'camera'); });
-    document.getElementById('photoGalBtn').addEventListener('click', function () { AB.openPhoto(savedKey(), lsGet(LS.model, ''), 'gallery'); });
-    document.getElementById('liveBtn').addEventListener('click', function () { AB.openLive(savedKey(), lsGet(LS.model, '')); });
+    document.getElementById('photoCamBtn').addEventListener('click', function () { AB.openPhoto('', '', 'camera'); });
+    document.getElementById('photoGalBtn').addEventListener('click', function () { AB.openPhoto('', '', 'gallery'); });
+    document.getElementById('liveBtn').addEventListener('click', function () { AB.openLive('', ''); });
   }
-  function syncNative() { if (AB && AB.syncSettings) { try { AB.syncSettings(savedKey(), lsGet(LS.model, '')); } catch (e) {} } }
-  el.save.addEventListener('click', syncNative);
-  el.del.addEventListener('click', syncNative);
-  syncNative();
 
   // v2.1: app / web version + "업데이트 확인" (native APK update, Android app only)
   function renderVersion() {
@@ -288,10 +242,10 @@
 
   // ---- init ----
   renderTarget(); renderNotice();
-  // first run (no key yet): open ⚙ settings right away with a Korean prompt
-  if (!apiKey()) setTimeout(function () {
+  // first run (no code yet): open ⚙ settings right away with a Korean prompt
+  if (!savedToken()) setTimeout(function () {
     openSettings();
-    settingsMsg('처음 한 번만: xAI API 키를 입력하고 저장을 눌러 주세요. 키는 이 휴대폰에만 저장돼요.', '');
+    settingsMsg('처음 한 번만: 번역플 접속 코드를 입력하고 저장을 눌러 주세요. 코드는 이 휴대폰에만 저장돼요.', '');
   }, 300);
 
   // Android share target: ?text=... (shared from Zalo etc.)
@@ -301,7 +255,7 @@
     if (shared) {
       el.input.value = shared; renderDetect();
       history.replaceState(null, '', location.pathname);
-      if (apiKey()) doTranslate();
+      if (savedToken()) doTranslate();
     }
   } catch (e) {}
 

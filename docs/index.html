@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>takjihun trans</title>
-  <meta name="description" content="베트남어·영어·일본어 ↔ 한국어 채팅 번역기 (xAI Grok)">
+  <meta name="description" content="베트남어·영어·일본어 ↔ 한국어 채팅 번역기 (번역플 엔진)">
   <meta name="theme-color" content="#0068ff">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -24,8 +24,8 @@
   <main>
     <section id="setupNotice" class="notice" hidden>
       <b>처음 한 번만 설정해 주세요.</b><br>
-      번역하려면 본인의 xAI API 키가 필요해요. 키는 이 휴대폰에만 저장됩니다.
-      <button id="noticeKeyBtn" type="button" class="primary small notice-btn">🔑 API 키 입력하기</button>
+      번역하려면 번역플 접속 코드가 필요해요. 코드는 이 휴대폰에만 저장됩니다.
+      <button id="noticeKeyBtn" type="button" class="primary small notice-btn">🔑 접속 코드 입력하기</button>
     </section>
 
     <section id="cameraTools" class="cam-tools" hidden>
@@ -83,15 +83,13 @@
   <dialog id="settings">
     <form method="dialog" id="settingsForm">
       <h2>설정</h2>
-      <label class="field-label" for="apiKey">xAI API 키</label>
-      <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xai-...">
-      <label class="check"><input id="showKey" type="checkbox"> 키 보기</label>
-      <p id="firstRunHint" class="hint first-run" hidden>처음 사용하시네요! <b>xAI API 키</b>를 한 번만 입력하고 <b>저장</b>을 눌러 주세요.
-        키는 <a href="https://console.x.ai" target="_blank" rel="noopener">console.x.ai</a> → API Keys 에서 만들 수 있어요 (xai- 로 시작).</p>
-      <p class="hint">키는 이 기기(이 휴대폰의 앱 저장소)에만 저장되며 xAI 외에는 어디에도 전송되지 않습니다.
-        아이폰은 홈 화면 앱과 Safari 의 저장소가 분리되어 있으니, <b>홈 화면에 추가한 뒤 앱에서</b> 키를 입력하세요.</p>
-      <label class="field-label" for="model">모델</label>
-      <input id="model" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="grok-4.3">
+      <label class="field-label" for="apiKey">번역플 접속 코드</label>
+      <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="abcdef-ghijkm-npqrst-uvwxyz">
+      <label class="check"><input id="showKey" type="checkbox"> 코드 보기</label>
+      <p id="firstRunHint" class="hint first-run" hidden>처음 사용하시네요! <b>번역플 접속 코드</b>를 한 번만 입력하고 <b>저장</b>을 눌러 주세요.
+        코드는 번역플 서버 PC에서 받을 수 있어요 (6자리 4묶음, 예: abcdef-ghijkm-npqrst-uvwxyz).</p>
+      <p class="hint">번역은 번역플 서버(pioneer237.com)의 ChatGPT·Gemini로 해요 — API 요금 없음. 코드는 이 휴대폰에만 저장되며 번역플 서버 외에는 어디에도 전송되지 않습니다.
+        아이폰은 홈 화면 앱과 Safari 의 저장소가 분리되어 있으니, <b>홈 화면에 추가한 뒤 앱에서</b> 코드를 입력하세요.</p>
       <div id="settingsMsg" class="hint" aria-live="polite"></div>
       <div class="row">
         <button id="testKeyBtn" type="button" class="ghost">연결 테스트</button>
