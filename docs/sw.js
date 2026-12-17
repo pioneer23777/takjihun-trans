@@ -1,5 +1,5 @@
 /* Offline shell cache. API calls (pioneer237.com) are never cached or intercepted. */
-var CACHE = 'takjihun-trans-v8';
+var CACHE = 'takjihun-trans-v9';
 var SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

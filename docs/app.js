@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.TranslatorCore;
-  var WEB_VERSION = '2.2.0';   // bump on every web-only change (shown in ⚙ settings)
+  var WEB_VERSION = '2.2.1';   // bump on every web-only change (shown in ⚙ settings)
   var LS = { token: 'zt.tjToken', target: 'zt.koTarget', mode: 'zt.mode', oldKey: 'zt.apiKey', oldModel: 'zt.model' };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -35,6 +35,9 @@
   clearNativeKey();
 
   function savedToken() { return C.cleanToken(lsGet(LS.token, '')); }
+  // v2.2.1: the native photo screen (app 2.2+) translates through the 번역플 server too -> hand it the 접속 코드.
+  // Only apps that have setServerToken get it (an older app would have no use for it).
+  function syncToken() { if (AB && typeof AB.setServerToken === 'function') { try { AB.setServerToken(savedToken()); } catch (e) {} } }
 
   var toastTimer;
   function toast(msg) {
@@ -156,6 +159,7 @@
     }
     if (!C.tokenLooksValid(t)) { renderNotice(); settingsMsg(badTokenMessage(t), 'bad'); return false; }
     lsSet(LS.token, t);
+    syncToken();
     renderNotice();
     if (el.firstRunHint) el.firstRunHint.hidden = true;
     settingsMsg('저장되었습니다.', 'ok');
@@ -202,7 +206,7 @@
   el.close.addEventListener('click', closeSettings);
   el.showKey.addEventListener('change', function () { el.token.type = el.showKey.checked ? 'text' : 'password'; });
   el.save.addEventListener('click', function () { if (saveSettings()) setTimeout(closeSettings, 500); });
-  el.del.addEventListener('click', function () { lsSet(LS.token, ''); el.token.value = ''; renderNotice(); settingsMsg('접속 코드가 삭제되었습니다. 번역하려면 다시 입력해 주세요.', 'ok'); });
+  el.del.addEventListener('click', function () { lsSet(LS.token, ''); syncToken(); el.token.value = ''; renderNotice(); settingsMsg('접속 코드가 삭제되었습니다. 번역하려면 다시 입력해 주세요.', 'ok'); });
   el.test.addEventListener('click', function () {
     var t = C.cleanToken(el.token.value);
     el.token.value = t;
@@ -214,8 +218,8 @@
             function (err) { settingsMsg(err.message, 'bad'); });
   });
 
-  // v2.0: native photo / live camera translation (only inside the Android app). v2.2: no key is passed any more ->
-  // the native screens translate on the device (ML Kit, free).
+  // v2.0: native photo / live camera translation (only inside the Android app). No key is passed here: app 2.2+ photo
+  // translation uses the 번역플 server with the 접속 코드 from syncToken(), older apps / live camera translate on the device.
   var camTools = document.getElementById('cameraTools');
   if (AB && AB.openPhoto && camTools) {
     camTools.hidden = false;
@@ -241,7 +245,7 @@
   if (noticeKeyBtn) noticeKeyBtn.addEventListener('click', openSettings);
 
   // ---- init ----
-  renderTarget(); renderNotice();
+  renderTarget(); renderNotice(); syncToken();
   // first run (no code yet): open ⚙ settings right away with a Korean prompt
   if (!savedToken()) setTimeout(function () {
     openSettings();
