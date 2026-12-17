@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "2.1",
+  "versionCode": 7,
+  "versionName": "2.2",
   "apkUrl": "https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk",
-  "notes": "API 키를 직접 입력하는 방식으로 변경 · 화면(웹 UI)이 앱 안에서 자동 업데이트 · 앱 업데이트 확인 기능 추가"
+  "notes": "사진 번역도 번역플 서버로 무료 번역 (실패하면 기기 번역) · Grok 완전 제거"
 }
