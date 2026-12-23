@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "2.2",
+  "versionCode": 8,
+  "versionName": "2.3",
   "apkUrl": "https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk",
-  "notes": "사진 번역도 번역플 서버로 무료 번역 (실패하면 기기 번역) · Grok 완전 제거"
+  "notes": "실시간 카메라 번역을 누르면 구글 번역 앱이 바로 열려요 (인터넷 구글 번역)"
 }

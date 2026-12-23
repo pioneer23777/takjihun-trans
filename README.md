@@ -1,6 +1,6 @@
 # takjihun trans
 
-베트남어·영어·일본어 ↔ 한국어 채팅 번역 안드로이드 앱 — 텍스트·사진 번역(번역플 서버의 ChatGPT·Gemini, API 요금 없음), 실시간 카메라 번역(기기 안 번역).
+베트남어·영어·일본어 ↔ 한국어 채팅 번역 안드로이드 앱 — 텍스트·사진 번역(번역플 서버의 ChatGPT·Gemini, API 요금 없음), 실시간 카메라 번역(구글 번역 앱으로 연결).
 
 - **앱 다운로드 (APK):** https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk
 - **웹 화면 (앱이 불러오는 UI):** https://pioneer23777.github.io/takjihun-trans/
@@ -17,7 +17,7 @@
 
 ## Developer notes (English)
 
-Package `com.samatak.zalotranslator`, versionCode 7 / versionName 2.2, minSdk 24, targetSdk 35. Java wrapper + web UI.
+Package `com.samatak.zalotranslator`, versionCode 8 / versionName 2.3, minSdk 24, targetSdk 35. Java wrapper + web UI.
 
 > This public repo contains `docs/` (web UI + version.json), this README and the release-publishing workflow.
 > The Android project (app/, Gradle files, launcher icon from a personal photo) is in the **private** repo
