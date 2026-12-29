@@ -34,7 +34,10 @@ Package `com.samatak.zalotranslator`, versionCode 8 / versionName 2.3, minSdk 24
   origin, so localStorage is shared. Other hosts (pioneer237.com) go straight to the network.
 - `AndroidBridge` (JS interface): clipboard, `openPhoto`/`openLive` (native camera screens), `setServerToken` (app 2.2+: the 번역플 접속 코드
   for the photo screen, kept in private SharedPreferences), `appVersion`, `checkUpdate`; `syncSettings`/`getApiKey`/`getModel` are
-  left from v2.1 (always empty; syncSettings only wipes an old xAI key). Every method checks that the main frame shows our Pages origin/path
+  left from v2.1 (always empty; syncSettings only wipes an old xAI key).
+- **Read aloud (web 2.4.0, app 2.4):** a 🔊 button next to each language of the result. In the app it calls
+  `AndroidBridge.speak(text, lang, id)` / `stopSpeak()` (phone text-to-speech; the end comes back as `window.onNativeSpeakEnd(id)`),
+  in a browser it uses the Web Speech API. An app without `speak` shows a "please update" toast. Every method checks that the main frame shows our Pages origin/path
   or the bundled-asset origin (`https://appassets.androidplatform.net`); navigation to any other site is opened in the external browser.
 - `Updater.java` — on launch (2.5 s after start) and from ⚙ "업데이트 확인": fetches `version.json`; if `versionCode` > installed, shows
   "새 버전이 있어요. 업데이트할까요?" (업데이트 / 나중에 — 나중에 snoozes that version for 24 h). Downloads the APK in-app to

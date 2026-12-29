@@ -69,10 +69,16 @@
         <span class="spacer"></span>
         <button id="swapBtn" type="button" class="ghost" title="결과를 입력창으로 옮기기">⇅ 교환</button>
       </div>
-      <div id="mainLabel" class="res-label" hidden></div>
+      <div class="res-head">
+        <div id="mainLabel" class="res-label" hidden></div>
+        <button id="speakMain" type="button" class="speak" aria-label="발음 듣기" title="발음 듣기" hidden>🔊</button>
+      </div>
       <div id="result" class="result" aria-live="polite"></div>
       <div id="subBlock" class="sub-block" hidden>
-        <div id="subLabel" class="res-label"></div>
+        <div class="res-head">
+          <div id="subLabel" class="res-label"></div>
+          <button id="speakSub" type="button" class="speak" aria-label="발음 듣기" title="발음 듣기">🔊</button>
+        </div>
         <div id="resultSub" class="result sub"></div>
       </div>
       <div id="error" class="error" role="alert" hidden></div>

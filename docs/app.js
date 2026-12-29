@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.TranslatorCore;
-  var WEB_VERSION = '2.2.1';   // bump on every web-only change (shown in ⚙ settings)
+  var WEB_VERSION = '2.4.0';   // bump on every web-only change (shown in ⚙ settings)
   var LS = { token: 'zt.tjToken', target: 'zt.koTarget', mode: 'zt.mode', oldKey: 'zt.apiKey', oldModel: 'zt.model' };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -16,6 +16,7 @@
   var el = {
     input: $('input'), mode: $('mode'), detect: $('detect'), translate: $('translateBtn'), result: $('result'),
     resultLabel: $('resultLabel'), mainLabel: $('mainLabel'), subBlock: $('subBlock'), subLabel: $('subLabel'), resultSub: $('resultSub'), error: $('error'), copy: $('copyBtn'), paste: $('pasteBtn'), clear: $('clearBtn'),
+    speakMain: $('speakMain'), speakSub: $('speakSub'),
     swap: $('swapBtn'), settingsBtn: $('settingsBtn'), dialog: $('settings'), token: $('apiKey'), showKey: $('showKey'),
     save: $('saveKeyBtn'), del: $('deleteKeyBtn'), test: $('testKeyBtn'), close: $('closeSettingsBtn'),
     settingsMsg: $('settingsMsg'), firstRunHint: $('firstRunHint'), notice: $('setupNotice'), toast: $('toast'), segs: document.querySelectorAll('.seg-btn'), seg: document.querySelector('.seg')
@@ -60,6 +61,56 @@
     el.detect.textContent = (d.auto ? '자동: ' : '') + src + ' → ' + C.LANGS[d.target];
   }
 
+  // ---- v2.4: 🔊 read aloud ----
+  // In the Android app (2.4+) the phone's text-to-speech engine speaks through AndroidBridge.speak(text, lang, id) and reports the
+  // end with window.onNativeSpeakEnd(id) (a WebView has no speechSynthesis). In a normal browser the Web Speech API is used.
+  var TTS_LOCALE = { ko: 'ko-KR', vi: 'vi-VN', en: 'en-US', ja: 'ja-JP' };
+  var speech = { main: null, sub: null, playing: null, seq: 0 };   // main / sub = { text, lang }; playing = { which, id }
+  function speakBtn(which) { return which === 'main' ? el.speakMain : el.speakSub; }
+  function renderSpeak() {
+    ['main', 'sub'].forEach(function (w) {
+      var b = speakBtn(w), on = !!(speech.playing && speech.playing.which === w);
+      b.hidden = !speech[w];
+      b.classList.toggle('on', on);
+      b.textContent = on ? '⏹' : '🔊';
+      b.setAttribute('aria-label', on ? '읽기 멈춤' : '발음 듣기');
+    });
+  }
+  function setSpeech(main, sub) {
+    stopSpeak();
+    var ok = function (x) { return x && x.text && x.text.trim() && TTS_LOCALE[x.lang] ? { text: x.text.trim(), lang: x.lang } : null; };
+    speech.main = ok(main); speech.sub = ok(sub);
+    renderSpeak();
+  }
+  function stopSpeak() {
+    if (!speech.playing) return;
+    speech.playing = null;
+    if (AB && typeof AB.stopSpeak === 'function') { try { AB.stopSpeak(); } catch (e) {} }
+    else if (!AB && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    renderSpeak();
+  }
+  function speakEnded(id) { if (speech.playing && speech.playing.id === id) { speech.playing = null; renderSpeak(); } }
+  window.onNativeSpeakEnd = speakEnded;
+  function toggleSpeak(which) {
+    var item = speech[which];
+    if (!item) return;
+    if (speech.playing && speech.playing.which === which) { stopSpeak(); return; }
+    stopSpeak();
+    var id = which + (++speech.seq);
+    if (AB) {
+      if (typeof AB.speak !== 'function') { toast('앱을 업데이트하면 발음을 들을 수 있어요 (⚙ → 업데이트 확인)'); return; }
+      speech.playing = { which: which, id: id }; renderSpeak();
+      try { AB.speak(item.text, item.lang, id); } catch (e) { speakEnded(id); }
+      return;
+    }
+    if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') { toast('이 브라우저는 소리로 읽기를 지원하지 않아요.'); return; }
+    var u = new window.SpeechSynthesisUtterance(item.text);
+    u.lang = TTS_LOCALE[item.lang];
+    u.onend = u.onerror = function () { speakEnded(id); };
+    speech.playing = { which: which, id: id }; renderSpeak();
+    try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { speakEnded(id); }
+  }
+
   function renderNotice() { el.notice.hidden = !!savedToken(); }
 
   function showError(msg) { el.error.textContent = msg; el.error.hidden = !msg; }
@@ -70,6 +121,7 @@
     el.result.classList.remove('loading');
     el.result.textContent = text || '';
     el.mainLabel.hidden = true; el.subBlock.hidden = true; el.resultSub.textContent = '';
+    setSpeech(null, null);
     el.copy.disabled = !text;
     el.copy.classList.remove('done'); el.copy.textContent = '복사';
     if (label) el.resultLabel.textContent = label;
@@ -87,6 +139,7 @@
     el.subLabel.textContent = p.koreanRole === 'back' ? '한국어 역번역 (뜻 확인용)' : '한국어 번역';
     el.subBlock.classList.toggle('back', p.koreanRole === 'back');
     el.subBlock.hidden = !p.korean;
+    setSpeech({ text: p.foreign, lang: p.foreignLang }, { text: p.korean, lang: 'ko' });
     el.copy.disabled = !p.copyText;
     el.copy.classList.remove('done'); el.copy.textContent = p.korean ? '복사 (두 언어)' : '복사';
     el.resultLabel.textContent = '번역 결과 (' + C.LANGS[r.direction.target] + ')';
@@ -101,7 +154,7 @@
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { showError('오프라인 상태입니다. 인터넷 연결을 확인해 주세요.'); return; }
     state.busy = true;
     el.translate.disabled = true; el.translate.textContent = '번역 중…';
-    el.mainLabel.hidden = true; el.subBlock.hidden = true;
+    el.mainLabel.hidden = true; el.subBlock.hidden = true; setSpeech(null, null);
     el.result.classList.add('loading'); el.result.textContent = '번역 중… (번역플 서버)'; el.copy.disabled = true;
     C.translate(text, { token: savedToken(), mode: state.mode, koTarget: state.koTarget })
       .then(function (r) {
@@ -202,6 +255,8 @@
     if (!state.lastResult) return;
     el.input.value = state.lastResult; setResult('', '번역 결과'); renderDetect();
   });
+  el.speakMain.addEventListener('click', function () { toggleSpeak('main'); });
+  el.speakSub.addEventListener('click', function () { toggleSpeak('sub'); });
   el.settingsBtn.addEventListener('click', openSettings);
   el.close.addEventListener('click', closeSettings);
   el.showKey.addEventListener('change', function () { el.token.type = el.showKey.checked ? 'text' : 'password'; });
