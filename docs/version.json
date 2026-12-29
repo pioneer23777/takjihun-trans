@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "2.3",
+  "versionCode": 9,
+  "versionName": "2.4",
   "apkUrl": "https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk",
-  "notes": "실시간 카메라 번역을 누르면 구글 번역 앱이 바로 열려요 (인터넷 구글 번역)"
+  "notes": "발음 듣기 🔊 — 번역 결과의 각 언어 옆 스피커를 누르면 읽어 줘요"
 }
