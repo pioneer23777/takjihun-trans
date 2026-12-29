@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "2.4",
+  "versionCode": 10,
+  "versionName": "2.5",
   "apkUrl": "https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk",
-  "notes": "발음 듣기 🔊 — 번역 결과의 각 언어 옆 스피커를 누르면 읽어 줘요"
+  "notes": "발음 듣기 🔊 개선 — 더 천천히, 더 좋은 음성으로 읽어요"
 }
