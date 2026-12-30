@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "2.6",
+  "versionCode": 12,
+  "versionName": "2.7",
   "apkUrl": "https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk",
-  "notes": "발음 듣기 🔊 남자 음성 · 베트남어 선택 후 영어를 치면 베트남어로 번역 + 아래 한국어"
+  "notes": "발음 음성 고르기 — ⚙ 설정에서 언어별 음성·톤을 고르고 바로 들어볼 수 있어요"
 }
