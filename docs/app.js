@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.TranslatorCore;
-  var WEB_VERSION = '2.4.0';   // bump on every web-only change (shown in ⚙ settings)
+  var WEB_VERSION = '2.5.0';   // bump on every web-only change (shown in ⚙ settings)
   var LS = { token: 'zt.tjToken', target: 'zt.koTarget', mode: 'zt.mode', oldKey: 'zt.apiKey', oldModel: 'zt.model' };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -57,7 +57,7 @@
     var t = el.input.value.trim();
     if (!t) { el.detect.innerHTML = '&nbsp;'; return; }
     var d = C.resolveDirection(t, state.mode, state.koTarget);
-    var src = d.source === 'ko' ? '한국어' : '외국어';
+    var src = C.LANGS[d.source] || '외국어';
     el.detect.textContent = (d.auto ? '자동: ' : '') + src + ' → ' + C.LANGS[d.target];
   }
 

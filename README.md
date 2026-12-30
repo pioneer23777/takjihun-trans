@@ -35,6 +35,11 @@ Package `com.samatak.zalotranslator`, versionCode 10 / versionName 2.5, minSdk 2
 - `AndroidBridge` (JS interface): clipboard, `openPhoto`/`openLive` (native camera screens), `setServerToken` (app 2.2+: the 번역플 접속 코드
   for the photo screen, kept in private SharedPreferences), `appVersion`, `checkUpdate`; `syncSettings`/`getApiKey`/`getModel` are
   left from v2.1 (always empty; syncSettings only wipes an old xAI key).
+- **Foreign → another foreign language (web 2.5.0):** in auto mode, text in a foreign language other than the selected one
+  (English typed while 베트남어 is selected) is translated into the selected language with Korean underneath
+  (`resolveDirection` → `cross: true`). `translate()` first asks the server directly (`{text, target, source}`); the server
+  currently hands non-Korean text back unchanged for vi/en, so it then goes text → Korean (`target:'ko'`) → target. Text in the
+  selected language itself still goes to Korean. Latin text without marks counts as English unless it reads like unmarked Vietnamese.
 - **Read aloud (web 2.4.0, app 2.4):** a 🔊 button next to each language of the result. In the app it calls
   `AndroidBridge.speak(text, lang, id)` / `stopSpeak()` (phone text-to-speech; the end comes back as `window.onNativeSpeakEnd(id)`),
   in a browser it uses the Web Speech API. An app without `speak` shows a "please update" toast. Every method checks that the main frame shows our Pages origin/path
