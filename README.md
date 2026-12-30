@@ -17,7 +17,7 @@
 
 ## Developer notes (English)
 
-Package `com.samatak.zalotranslator`, versionCode 10 / versionName 2.5, minSdk 24, targetSdk 35. Java wrapper + web UI.
+Package `com.samatak.zalotranslator`, versionCode 11 / versionName 2.6, minSdk 24, targetSdk 35. Java wrapper + web UI.
 
 > This public repo contains `docs/` (web UI + version.json), this README and the release-publishing workflow.
 > The Android project (app/, Gradle files, launcher icon from a personal photo) is in the **private** repo
