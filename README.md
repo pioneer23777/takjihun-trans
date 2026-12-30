@@ -40,6 +40,9 @@ Package `com.samatak.zalotranslator`, versionCode 11 / versionName 2.6, minSdk 2
   (`resolveDirection` → `cross: true`). `translate()` first asks the server directly (`{text, target, source}`); the server
   currently hands non-Korean text back unchanged for vi/en, so it then goes text → Korean (`target:'ko'`) → target. Text in the
   selected language itself still goes to Korean. Latin text without marks counts as English unless it reads like unmarked Vietnamese.
+- **Voice picker (web 2.6.0, app 2.7):** ⚙ settings list each language with a voice and a tone select and a ▶ preview.
+  `AndroidBridge.requestVoices(lang)` → `window.onNativeVoices({lang, voices, current, tone})`; `setVoice(lang, key, tone)` saves it on
+  the phone. Hidden in a browser and in older apps.
 - **Read aloud (web 2.4.0, app 2.4):** a 🔊 button next to each language of the result. In the app it calls
   `AndroidBridge.speak(text, lang, id)` / `stopSpeak()` (phone text-to-speech; the end comes back as `window.onNativeSpeakEnd(id)`),
   in a browser it uses the Web Speech API. An app without `speak` shows a "please update" toast. Every method checks that the main frame shows our Pages origin/path

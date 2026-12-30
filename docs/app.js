@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.TranslatorCore;
-  var WEB_VERSION = '2.5.0';   // bump on every web-only change (shown in ⚙ settings)
+  var WEB_VERSION = '2.6.0';   // bump on every web-only change (shown in ⚙ settings)
   var LS = { token: 'zt.tjToken', target: 'zt.koTarget', mode: 'zt.mode', oldKey: 'zt.apiKey', oldModel: 'zt.model' };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -16,7 +16,7 @@
   var el = {
     input: $('input'), mode: $('mode'), detect: $('detect'), translate: $('translateBtn'), result: $('result'),
     resultLabel: $('resultLabel'), mainLabel: $('mainLabel'), subBlock: $('subBlock'), subLabel: $('subLabel'), resultSub: $('resultSub'), error: $('error'), copy: $('copyBtn'), paste: $('pasteBtn'), clear: $('clearBtn'),
-    speakMain: $('speakMain'), speakSub: $('speakSub'),
+    speakMain: $('speakMain'), speakSub: $('speakSub'), voiceBox: $('voiceBox'), voiceRows: $('voiceRows'),
     swap: $('swapBtn'), settingsBtn: $('settingsBtn'), dialog: $('settings'), token: $('apiKey'), showKey: $('showKey'),
     save: $('saveKeyBtn'), del: $('deleteKeyBtn'), test: $('testKeyBtn'), close: $('closeSettingsBtn'),
     settingsMsg: $('settingsMsg'), firstRunHint: $('firstRunHint'), notice: $('setupNotice'), toast: $('toast'), segs: document.querySelectorAll('.seg-btn'), seg: document.querySelector('.seg')
@@ -111,6 +111,55 @@
     try { window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { speakEnded(id); }
   }
 
+  // ---- v2.6: choose the 🔊 voice (app 2.7+) ----
+  // AndroidBridge.requestVoices(lang) answers with window.onNativeVoices({ lang, voices: [key…], current, tone });
+  // AndroidBridge.setVoice(lang, key, tone) saves the choice on the phone ('' = automatic / normal tone).
+  var VOICE_LANGS = ['vi', 'en', 'ja', 'ko'];
+  var VOICE_SAMPLE = { vi: 'Xin chào, rất vui được gặp bạn. Hôm nay bạn thế nào?', en: 'Hello, nice to meet you. How are you today?',
+    ja: 'こんにちは、はじめまして。今日はお元気ですか？', ko: '안녕하세요, 만나서 반갑습니다. 오늘 어떠세요?' };
+  var TONES = [['', '톤 보통'], ['0.9', '조금 낮게'], ['0.8', '낮게'], ['0.7', '아주 낮게']];
+  var voiceUi = {};   // lang -> { voice: <select>, tone: <select> }
+  function canPickVoice() { return !!(AB && typeof AB.requestVoices === 'function' && typeof AB.setVoice === 'function' && typeof AB.speak === 'function'); }
+  function opt(value, label) { var o = document.createElement('option'); o.value = value; o.textContent = label; return o; }
+  function previewVoice(lang) {
+    stopSpeak();
+    try { AB.speak(VOICE_SAMPLE[lang], lang, 'pv' + (++speech.seq)); } catch (e) {}
+  }
+  function buildVoiceRows() {
+    if (el.voiceRows.firstChild) return;
+    VOICE_LANGS.forEach(function (lang) {
+      var row = document.createElement('div'); row.className = 'voice-row'; row.setAttribute('data-lang', lang);
+      var name = document.createElement('span'); name.className = 'voice-lang'; name.textContent = C.LANGS[lang];
+      var voice = document.createElement('select'); voice.className = 'voice-sel'; voice.setAttribute('aria-label', C.LANGS[lang] + ' 음성');
+      voice.appendChild(opt('', '자동'));
+      var tone = document.createElement('select'); tone.className = 'tone-sel'; tone.setAttribute('aria-label', C.LANGS[lang] + ' 톤');
+      TONES.forEach(function (t) { tone.appendChild(opt(t[0], t[1])); });
+      var play = document.createElement('button'); play.type = 'button'; play.className = 'ghost voice-play'; play.textContent = '▶';
+      play.setAttribute('aria-label', C.LANGS[lang] + ' 들어보기');
+      var changed = function () { try { AB.setVoice(lang, voice.value, tone.value); } catch (e) {} previewVoice(lang); };
+      voice.addEventListener('change', changed); tone.addEventListener('change', changed);
+      play.addEventListener('click', function () { previewVoice(lang); });
+      row.appendChild(name); row.appendChild(voice); row.appendChild(tone); row.appendChild(play);
+      el.voiceRows.appendChild(row);
+      voiceUi[lang] = { voice: voice, tone: tone };
+    });
+  }
+  function loadVoices() {
+    if (!canPickVoice()) { el.voiceBox.hidden = true; return; }
+    buildVoiceRows(); el.voiceBox.hidden = false;
+    VOICE_LANGS.forEach(function (lang) { try { AB.requestVoices(lang); } catch (e) {} });
+  }
+  window.onNativeVoices = function (info) {
+    var ui = info && voiceUi[info.lang];
+    if (!ui) return;
+    var list = Array.isArray(info.voices) ? info.voices : [];
+    while (ui.voice.options.length > 1) ui.voice.remove(1);
+    list.forEach(function (key, i) { ui.voice.appendChild(opt(String(key), '음성 ' + (i + 1))); });
+    ui.voice.value = list.indexOf(info.current) >= 0 ? info.current : '';
+    var tone = String(info.tone || '');
+    ui.tone.value = TONES.some(function (t) { return t[0] === tone; }) ? tone : '';
+  };
+
   function renderNotice() { el.notice.hidden = !!savedToken(); }
 
   function showError(msg) { el.error.textContent = msg; el.error.hidden = !msg; }
@@ -193,11 +242,14 @@
     el.token.value = savedToken();
     el.token.placeholder = 'abcdef-ghijkm-npqrst-uvwxyz';
     if (el.firstRunHint) el.firstRunHint.hidden = !!savedToken();
-    renderVersion();
+    renderVersion(); loadVoices();
     el.token.type = 'password'; el.showKey.checked = false; el.settingsMsg.textContent = ''; el.settingsMsg.className = 'hint';
     if (typeof el.dialog.showModal === 'function') { if (!el.dialog.open) el.dialog.showModal(); } else el.dialog.setAttribute('open', '');
   }
-  function closeSettings() { if (typeof el.dialog.close === 'function') el.dialog.close(); else el.dialog.removeAttribute('open'); }
+  function closeSettings() {
+    if (AB && typeof AB.stopSpeak === 'function') { try { AB.stopSpeak(); } catch (e) {} }   // a voice preview may still be playing
+    if (typeof el.dialog.close === 'function') el.dialog.close(); else el.dialog.removeAttribute('open');
+  }
   function settingsMsg(msg, cls) { el.settingsMsg.textContent = msg; el.settingsMsg.className = 'hint ' + (cls || ''); }
   function badTokenMessage(t) { return '접속 코드 형식이 맞지 않아요 (예: abcdef-ghijkm-npqrst-uvwxyz, 지금 ' + t.length + '자). 다시 확인해 주세요.'; }
 
