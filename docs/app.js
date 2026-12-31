@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.TranslatorCore;
-  var WEB_VERSION = '2.6.0';   // bump on every web-only change (shown in ⚙ settings)
+  var WEB_VERSION = '2.6.1';   // bump on every web-only change (shown in ⚙ settings)
   var LS = { token: 'zt.tjToken', target: 'zt.koTarget', mode: 'zt.mode', oldKey: 'zt.apiKey', oldModel: 'zt.model' };
   var $ = function (id) { return document.getElementById(id); };
 
