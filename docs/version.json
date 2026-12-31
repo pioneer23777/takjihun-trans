@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "2.7",
+  "versionCode": 13,
+  "versionName": "2.8",
   "apkUrl": "https://github.com/pioneer23777/takjihun-trans/releases/latest/download/takjihun-trans.apk",
-  "notes": "발음 음성 고르기 — ⚙ 설정에서 언어별 음성·톤을 고르고 바로 들어볼 수 있어요"
+  "notes": "사진 번역이 훨씬 빨라졌어요 (글자를 한 번에 AI로) · 실시간 카메라 번역 → 구글 번역"
 }
